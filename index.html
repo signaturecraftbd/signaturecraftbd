@@ -1,0 +1,91 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Local Image Search</title>
+  <style>
+    body { font-family: sans-serif; background: #f2f2f2; padding: 20px; }
+    h2 { color: #333; }
+    input { margin-bottom: 10px; }
+    .preview img { max-width: 120px; margin: 5px; border: 1px solid #ccc; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h2>🔍 লোকাল ইমেজ সিমিলারিটি সার্চ (GitHub Version)</h2>
+
+  <p>📁 একাধিক ছবি আপলোড করুন:</p>
+  <input type="file" id="upload" multiple accept="image/*"><br><br>
+
+  <p>🎯 যেই ছবি দিয়ে মিল খুঁজবেন:</p>
+  <input type="file" id="queryImage" accept="image/*"><br><br>
+
+  <h3>✅ মিল পাওয়া ছবি:</h3>
+  <div class="preview" id="results"></div>
+
+  <script>
+    let uploadedImages = [];
+
+    function getImageData(img) {
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = 64;
+      canvas.height = 64;
+      ctx.drawImage(img, 0, 0, 64, 64);
+      return ctx.getImageData(0, 0, 64, 64).data;
+    }function compareImages(data1, data2) {
+      let diff = 0;
+      for (let i = 0; i < data1.length; i++) {
+        diff += Math.abs(data1[i] - data2[i]);
+      }
+      return diff;
+    }
+
+    document.getElementById("upload").addEventListener("change", e => {
+      uploadedImages = [];
+      Array.from(e.target.files).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.src = reader.result;
+          img.onload = () => {
+            uploadedImages.push({ src: reader.result, data: getImageData(img) });
+          };
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+
+    document.getElementById("queryImage").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const queryImg = new Image();
+        queryImg.src = reader.result;
+
+        queryImg.onload = () => {
+          const queryData = getImageData(queryImg);
+          const results = document.getElementById("results");
+          results.innerHTML = "";
+
+          const ranked = uploadedImages.map(img => ({
+            src: img.src,
+            score: compareImages(queryData, img.data)
+          })).sort((a, b) => a.score - b.score)
+          .slice(0, 10); // Top 10 matches
+
+          ranked.forEach(r => {
+            const img = new Image();
+            img.src = r.src;
+            results.appendChild(img);
+          });
+        };
+      };
+      reader.readAsDataURL(file);
+    });
+  </script>
+</body>
+</html>
+```
